@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>会計ミス（卓番号違い）対応｜porc</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-light: #dbeafe;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --warning: #d97706;
+      --warning-light: #fef3c7;
+      --success: #059669;
+      --success-light: #d1fae5;
+      --purple: #7c3aed;
+      --purple-light: #ede9fe;
+      --gray: #6b7280;
+      --gray-light: #f3f4f6;
+    }
+    
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif;
+      line-height: 1.7;
+      color: #1f2937;
+      background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+      min-height: 100vh;
+    }
+    
+    .wrap {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 24px 16px 50px;
+    }
+    
+    .header {
+      background: linear-gradient(135deg, var(--primary) 0%, #1d4ed8 100%);
+      color: white;
+      padding: 20px 18px;
+      border-radius: 16px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
+    }
+    
+    h1 {
+      font-size: 20px;
+      margin: 0 0 6px;
+      font-weight: 700;
+    }
+    
+    .sub {
+      font-size: 13px;
+      opacity: 0.9;
+      margin: 0;
+    }
+    
+    .section {
+      background: white;
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      border-left: 5px solid var(--gray);
+    }
+    
+    .section.first { border-left-color: var(--danger); }
+    .section.basic { border-left-color: var(--primary); }
+    .section.pattern { border-left-color: var(--warning); }
+    .section.register { border-left-color: var(--success); }
+    .section.ng { border-left-color: #ef4444; }
+    
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    
+    .section-number {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+      color: white;
+      flex-shrink: 0;
+    }
+    
+    .first .section-number { background: var(--danger); }
+    .basic .section-number { background: var(--primary); }
+    .pattern .section-number { background: var(--warning); }
+    .register .section-number { background: var(--success); }
+    .ng .section-number { background: #ef4444; }
+    
+    h2 {
+      font-size: 16px;
+      margin: 0;
+      font-weight: 700;
+      color: #1f2937;
+    }
+    
+    ul, ol {
+      margin: 10px 0 0 1.2em;
+      padding: 0;
+    }
+    
+    li {
+      margin: 8px 0;
+    }
+    
+    .highlight-box {
+      border-radius: 10px;
+      padding: 14px;
+      margin: 12px 0;
+    }
+    
+    .highlight-box.danger {
+      background: var(--danger-light);
+      border: 1px solid #fecaca;
+    }
+    
+    .highlight-box.info {
+      background: var(--primary-light);
+      border: 1px solid #bfdbfe;
+    }
+    
+    .highlight-box.warning {
+      background: var(--warning-light);
+      border: 1px solid #fde68a;
+    }
+    
+    .highlight-box.success {
+      background: var(--success-light);
+      border: 1px solid #a7f3d0;
+    }
+    
+    .highlight-box.purple {
+      background: var(--purple-light);
+      border: 1px solid #c4b5fd;
+    }
+    
+    .label {
+      font-size: 12px;
+      font-weight: 700;
+      color: white;
+      padding: 4px 10px;
+      border-radius: 20px;
+      display: inline-block;
+      margin: 14px 0 8px;
+    }
+    
+    .label.danger { background: var(--danger); }
+    .label.info { background: var(--primary); }
+    .label.warning { background: var(--warning); }
+    .label.success { background: var(--success); }
+    .label.purple { background: var(--purple); }
+    .label.gray { background: var(--gray); }
+    
+    .quote-box {
+      background: #f8fafc;
+      border-left: 4px solid var(--primary);
+      padding: 14px 16px;
+      margin: 10px 0;
+      border-radius: 0 10px 10px 0;
+      font-size: 14px;
+      white-space: pre-wrap;
+      line-height: 1.8;
+    }
+    
+    .quote-box.phone {
+      border-left-color: var(--warning);
+      background: #fffbeb;
+    }
+    
+    .note {
+      font-size: 12px;
+      color: var(--gray);
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: var(--gray-light);
+      border-radius: 8px;
+    }
+    
+    .note::before {
+      content: "⚠ ";
+    }
+    
+    .divider {
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #e5e7eb, transparent);
+      margin: 20px 0;
+    }
+    
+    .pattern-card {
+      background: #fafafa;
+      border-radius: 12px;
+      padding: 16px;
+      margin: 14px 0;
+      border: 1px solid #e5e7eb;
+    }
+    
+    .pattern-title {
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .pattern-title .badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    
+    .badge.over { background: #fee2e2; color: #b91c1c; }
+    .badge.under { background: #fef3c7; color: #b45309; }
+    .badge.other { background: #ede9fe; color: #6d28d9; }
+    
+    .step-list {
+      counter-reset: step;
+      list-style: none;
+      margin-left: 0;
+      padding-left: 0;
+    }
+    
+    .step-list li {
+      counter-increment: step;
+      padding-left: 32px;
+      position: relative;
+    }
+    
+    .step-list li::before {
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      top: 2px;
+      width: 22px;
+      height: 22px;
+      background: var(--primary);
+      color: white;
+      border-radius: 50%;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .ng-list {
+      list-style: none;
+      margin-left: 0;
+      padding-left: 0;
+    }
+    
+    .ng-list li {
+      padding: 10px 14px;
+      background: var(--danger-light);
+      border-radius: 8px;
+      margin: 8px 0;
+      position: relative;
+      padding-left: 36px;
+    }
+    
+    .ng-list li::before {
+      content: "✕";
+      position: absolute;
+      left: 12px;
+      color: var(--danger);
+      font-weight: 700;
+    }
+    
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--gray);
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid #e5e7eb;
+    }
+    
+    strong {
+      color: #1e40af;
+    }
+    
+    .important {
+      color: var(--danger);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    
+    <!-- ヘッダー -->
+    <div class="header">
+      <h1>会計ミス（卓番号違い）対応マニュアル</h1>
+      <p class="sub">お客様対応は「事実＋お詫び＋対応」だけでOK</p>
+    </div>
+
+    <!-- 1) まずやること -->
+    <div class="section first">
+      <div class="section-header">
+        <div class="section-number">1</div>
+        <h2>まずやること</h2>
+      </div>
+      
+      <div class="highlight-box danger">
+        <strong class="important">店長（責任者）へすぐに報告</strong>
+      </div>
+      
+      <span class="label gray">報告内容</span>
+      <ul>
+        <li>間違えた卓番号（A⇄B）</li>
+        <li>お客様の状況：退店済み／まだ店内</li>
+      </ul>
+    </div>
+
+    <!-- 2) お客様への基本 -->
+    <div class="section basic">
+      <div class="section-header">
+        <div class="section-number">2</div>
+        <h2>お客様への基本対応</h2>
+      </div>
+      
+      <div class="highlight-box info">
+        <strong>言い訳は不要</strong>　→　事実＋お詫び＋対応だけ伝える
+      </div>
+      
+      <span class="label info">基本フレーズ</span>
+      <div class="quote-box">「こちらの不手際で、卓番号の確認に誤りがありました。
+大変申し訳ございません。すぐに確認いたします。」</div>
+      
+      <div class="note">原因説明は不要／他のお客様の前で大声で言わない</div>
+    </div>
+
+    <!-- 3) パターン別対応 -->
+    <div class="section pattern">
+      <div class="section-header">
+        <div class="section-number">3</div>
+        <h2>パターン別対応</h2>
+      </div>
+      
+      <!-- パターンA：多く請求 -->
+      <div class="pattern-card">
+        <div class="pattern-title">
+          <span class="badge over">多く請求</span>
+          パターンA：お客様が多く払っている
+        </div>
+        <ul>
+          <li><strong>差額を返金</strong></li>
+          <li>レシート再発行</li>
+        </ul>
+      </div>
+      
+      <!-- パターンA-2：退店後 -->
+      <div class="pattern-card">
+        <div class="pattern-title">
+          <span class="badge over">多く請求</span>
+          パターンA-2：多く請求したまま退店
+        </div>
+        <ul>
+          <li>予約から電話番号を確認し、<strong class="important">すぐに電話</strong></li>
+          <li>お客様に<strong>どちらか選んでもらう</strong>
+            <ul>
+              <li>① 店に戻って返金</li>
+              <li>② 振込希望 → 折り返しオーナーから連絡</li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+      
+      <div class="divider"></div>
+      
+      <!-- パターンB：少なく請求 -->
+      <div class="pattern-card">
+        <div class="pattern-title">
+          <span class="badge under">少なく請求</span>
+          パターンB：お会計が不足
+        </div>
+        <ul>
+          <li><strong>店内にいる場合</strong> → 丁寧に説明し、正しい金額で会計</li>
+          <li><strong>退店後</strong> → 追いかける／予約から電話番号確認 → 電話対応</li>
+        </ul>
+        
+        <span class="label warning">電話での対応手順（退店後）</span>
+        <ol class="step-list">
+          <li>名乗る（店舗名・自分の名前）</li>
+          <li>事実とお詫びを簡潔に伝える</li>
+          <li>不足金額を伝える</li>
+          <li>振込対応が可能か確認する</li>
+        </ol>
+        
+        <span class="label warning">電話例文</span>
+        <div class="quote-box phone">「お電話失礼いたします。焼とりporcの◯◯です。
+本日のお会計につきまして、こちらの不手際で<strong>別のテーブルの会計と取り違えてしまっておりました</strong>。
+大変申し訳ございません。
+確認したところ、◯◯円の差額が発生しております。
+恐れ入りますが、振込でのご対応は可能でしょうか。」</div>
+        
+        <span class="label success">振込対応の流れ</span>
+        <div class="highlight-box success">
+          <strong>「折り返しオーナーよりご連絡しますので少々お待ちください」</strong>と伝える
+        </div>
+        <p style="margin: 10px 0 0; font-size: 14px;">すぐにオーナーへ連絡し、以下を共有：</p>
+        <ul>
+          <li>お客様の名前</li>
+          <li>電話番号</li>
+          <li>差額金額</li>
+          <li>間違えた状況（どの卓との取り違えか）</li>
+        </ul>
+        
+        <div class="note">強い言い方はしない／お客様の判断を尊重する</div>
+      </div>
+      
+      <div class="divider"></div>
+      
+      <!-- パターンC：もう一方の卓 -->
+      <div class="pattern-card">
+        <div class="pattern-title">
+          <span class="badge other">関連卓</span>
+          パターンC：もう一方の卓がまだ残っている
+        </div>
+        <ol class="step-list">
+          <li><strong>正しく修正する</strong></li>
+          <li>正しい内容で確認 → 会計を整える</li>
+        </ol>
+        
+        <span class="label purple">例文</span>
+        <div class="quote-box">「申し訳ございません。
+先ほど別の卓と会計が入れ替わってしまっておりました。
+正しい内容で確認させていただいてもよろしいでしょうか。」</div>
+        
+        <div class="note">圧をかけない／スタッフ名・「忙しかった」は言わない</div>
+      </div>
+    </div>
+
+    <!-- 4) レジ・共有 -->
+    <div class="section register">
+      <div class="section-header">
+        <div class="section-number">4</div>
+        <h2>レジ操作・情報共有</h2>
+      </div>
+      
+      <div class="highlight-box success">
+        <ul style="margin: 0; padding-left: 1.2em;">
+          <li>修正・取消は<strong>店長（指定者）のみ</strong></li>
+          <li><strong class="important">レジ修正した場合は確実に報告</strong></li>
+          <li>営業後：<strong>オーナーにLINEで報告</strong>＋<strong>日報にも記録</strong></li>
+        </ul>
+      </div>
+      
+      <span class="label success">日報に書く内容</span>
+      <ul>
+        <li>時間</li>
+        <li>卓番号</li>
+        <li>内容</li>
+        <li>対応（返金・振込など）</li>
+      </ul>
+    </div>
+
+    <!-- 5) NG行動 -->
+    <div class="section ng">
+      <div class="section-header">
+        <div class="section-number">5</div>
+        <h2>絶対にやってはいけないこと</h2>
+      </div>
+      
+      <ul class="ng-list">
+        <li>自己判断で処理する</li>
+        <li>人のせいにする</li>
+        <li>誤魔化す</li>
+        <li>報告しない</li>
+      </ul>
+    </div>
+
+    <div class="footer">
+      最終更新：2025-12-19｜焼とりporc
+    </div>
+    
+  </div>
+</body>
+</html>
